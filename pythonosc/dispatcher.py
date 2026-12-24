@@ -322,12 +322,11 @@ class Dispatcher(object):
             packet = osc_packet.OscPacket(data)
             for timed_msg in packet.messages:
                 now = time.time()
-                handlers = self.handlers_for_address(timed_msg.message.address)
-                if not handlers:
-                    continue
                 # If the message is to be handled later, then so be it.
                 if self._strict_timing and timed_msg.time > now:
                     time.sleep(timed_msg.time - now)
+                # Callbacks may change the mappings for the next message.
+                handlers = tuple(self.handlers_for_address(timed_msg.message.address))
                 for handler in handlers:
                     result = handler.invoke(client_address, timed_msg.message)
                     if result is not None:
@@ -359,12 +358,11 @@ class Dispatcher(object):
             packet = osc_packet.OscPacket(data)
             for timed_msg in packet.messages:
                 now = time.time()
-                handlers = self.handlers_for_address(timed_msg.message.address)
-                if not handlers:
-                    continue
                 # If the message is to be handled later, then so be it.
                 if self._strict_timing and timed_msg.time > now:
                     await asyncio.sleep(timed_msg.time - now)
+                # Callbacks may change the mappings for the next message.
+                handlers = tuple(self.handlers_for_address(timed_msg.message.address))
                 for handler in handlers:
                     result = await handler.async_invoke(
                         client_address, timed_msg.message
