@@ -125,7 +125,7 @@ class AsyncTCPClient:
         self,
         address: str,
         port: int,
-        family: socket.AddressFamily = socket.AF_INET,
+        family: socket.AddressFamily = socket.AF_UNSPEC,
         mode: str = MODE_1_1,
         timeout: float | None = 30.0,
     ) -> None:
@@ -134,7 +134,7 @@ class AsyncTCPClient:
         Args:
             address: IP address of server
             port: Port of server
-            family: address family parameter (passed to socket.getaddrinfo)
+            family: address family used by the connection (IPv4 or IPv6 by default)
             timeout: Default timeout in seconds for socket operations
         """
         self.address: str = address
@@ -150,7 +150,7 @@ class AsyncTCPClient:
 
     async def __open__(self):
         self.reader, self.writer = await asyncio.open_connection(
-            self.address, self.port
+            self.address, self.port, family=self.family
         )
 
     async def __aexit__(self, exc_type, exc_val, exc_tb):
