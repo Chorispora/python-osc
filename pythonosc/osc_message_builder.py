@@ -92,18 +92,27 @@ class OscMessageBuilder(object):
           - arg_type: A value in ARG_TYPE_* defined in this class,
                       if none then the type will be guessed.
         Raises:
-          - ValueError: if the type is not supported.
+          - ValueError: if the type is not supported or an explicit array shape does not match its types.
         """
         if arg_type and not self._valid_type(arg_type):
             raise ValueError(
                 f"arg_type must be one of {self._SUPPORTED_ARG_TYPES}, or an array of valid types"
             )
-        if not arg_type:
+        if not arg_type and not isinstance(arg_type, list):
             arg_type = self._get_arg_type(arg_value)
         if isinstance(arg_type, list):
+            if not isinstance(arg_value, (list, tuple)) or len(arg_value) != len(
+                arg_type
+            ):
+                raise ValueError("OSC array values and types must have the same length")
+            start = len(self._args)
             self._args.append((self.ARG_TYPE_ARRAY_START, None))
-            for v, t in zip(arg_value, arg_type):  # type: ignore[arg-type]
-                self.add_arg(v, t)
+            try:
+                for value, item_type in zip(arg_value, arg_type):
+                    self.add_arg(value, item_type)
+            except ValueError:
+                del self._args[start:]
+                raise
             self._args.append((self.ARG_TYPE_ARRAY_STOP, None))
         else:
             self._args.append((arg_type, arg_value))
