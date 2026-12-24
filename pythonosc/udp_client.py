@@ -88,10 +88,10 @@ class UDPClient(object):
             timeout: Number of seconds to wait for a message.
                      If None, uses the default timeout set in __init__.
         """
-        if timeout is not None:
-            self._sock.settimeout(timeout)
-        elif self._timeout is not None:
-            self._sock.settimeout(self._timeout)
+        if timeout is None:
+            timeout = self._timeout
+        # The constructor's unset timeout means a nonblocking socket.
+        self._sock.settimeout(0.0 if timeout is None else timeout)
 
         try:
             return self._sock.recv(4096)
