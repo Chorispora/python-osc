@@ -1,3 +1,4 @@
+import socket
 import unittest
 from unittest import mock
 
@@ -46,6 +47,44 @@ class TestSimpleUdpClient(unittest.TestCase):
             self.client, "/address", [1, "john", True]
         )
         self.assertEqual(self.builder.add_arg.call_count, 3)
+
+
+class TestUdpDispatchClient(unittest.TestCase):
+    def test_handlers_are_isolated_between_clients(self):
+        address = "/dispatch"
+        msg = osc_message_builder.OscMessageBuilder(address).build()
+        first_socket = mock.Mock()
+        second_socket = mock.Mock()
+        response_address = (
+            socket.AF_INET,
+            socket.SOCK_DGRAM,
+            socket.IPPROTO_UDP,
+            "",
+            ("127.0.0.1", 31337),
+        )
+        with (
+            mock.patch("socket.getaddrinfo", return_value=[response_address]),
+            mock.patch("socket.socket", side_effect=[first_socket, second_socket]),
+        ):
+            first = udp_client.DispatchClient("127.0.0.1", 31337)
+            second = udp_client.DispatchClient("127.0.0.1", 31338)
+        first_callback = mock.Mock()
+        second_callback = mock.Mock()
+        first_handler = first.dispatcher.map(address, first_callback)
+        second_handler = second.dispatcher.map(address, second_callback)
+        try:
+            second_socket.recv.side_effect = [msg.dgram, b""]
+            second.handle_messages()
+            second_callback.assert_called_once_with(address)
+            first_callback.assert_not_called()
+
+            first_socket.recv.side_effect = [msg.dgram, b""]
+            first.handle_messages()
+            first_callback.assert_called_once_with(address)
+            second_callback.assert_called_once_with(address)
+        finally:
+            first.dispatcher.unmap(address, first_handler)
+            second.dispatcher.unmap(address, second_handler)
 
 
 class TestUdpClientClose(unittest.TestCase):

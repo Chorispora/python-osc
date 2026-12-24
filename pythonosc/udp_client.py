@@ -138,7 +138,16 @@ class SimpleUDPClient(UDPClient):
 class DispatchClient(SimpleUDPClient):
     """OSC Client that includes a :class:`Dispatcher` for handling responses and other messages from the server"""
 
-    dispatcher = Dispatcher()
+    def __init__(
+        self,
+        address: str,
+        port: int,
+        allow_broadcast: bool = False,
+        family: socket.AddressFamily = socket.AF_UNSPEC,
+        timeout: float | None = None,
+    ) -> None:
+        super().__init__(address, port, allow_broadcast, family, timeout)
+        self.dispatcher = Dispatcher()
 
     def handle_messages(self, timeout: float | None = None) -> None:
         """Wait :int:`timeout` seconds for a message from the server and process each message with the registered
